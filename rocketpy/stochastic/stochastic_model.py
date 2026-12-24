@@ -781,7 +781,7 @@ class StochasticModel:
                         "`airfoil` tuples must have a string as the second item"
                     )
                 if isinstance(member[0], list):
-                    if len(np.shape(member[0])) != 2 and np.shape(member[0])[1] != 2:
+                    if len(np.shape(member[0])) != 2 or np.shape(member[0])[1] != 2:
                         raise StochasticValueError(
                             "`airfoil` tuples must have shape (n,2)"
                         )

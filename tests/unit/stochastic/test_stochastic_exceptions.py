@@ -87,6 +87,18 @@ def test_stochastic_errors_are_the_matching_builtin():
             id="airfoil_not_a_list",
         ),
         pytest.param(
+            lambda: _model_with_mass()._validate_airfoil(
+                [([[0, 0, 0], [1, 1, 1]], "degrees")]
+            ),
+            StochasticValueError,
+            id="airfoil_non_2d_shape",
+        ),
+        pytest.param(
+            lambda: _model_with_mass()._validate_airfoil([([0, 1, 2], "degrees")]),
+            StochasticValueError,
+            id="airfoil_one_dimensional",
+        ),
+        pytest.param(
             lambda: _model_with_mass()._validate_positive_int_list("m", [-1]),
             StochasticValueError,
             id="negative_int_list",
