@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from rocketpy.exceptions import StochasticValueError
 from rocketpy.rocket.aero_surface import (
     FreeFormFins,
     NoseCone,
@@ -8,7 +9,7 @@ from rocketpy.rocket.aero_surface import (
     Tail,
     TrapezoidalFins,
 )
-from rocketpy.stochastic import StochasticFreeFormFins
+from rocketpy.stochastic import StochasticFreeFormFins, StochasticNoseCone
 
 ## NOSE CONE
 
@@ -31,6 +32,16 @@ def test_stochastic_nose_cone_create_object(stochastic_nose_cone):
     """
     obj = stochastic_nose_cone.create_object()
     assert isinstance(obj, NoseCone)
+
+
+def test_stochastic_nose_cone_rejects_varying_kind(calisto_nose_cone):
+    with pytest.raises(StochasticValueError, match="kind.*cannot be varied"):
+        StochasticNoseCone(calisto_nose_cone, kind=["vonKarman", "ogive"])
+
+
+def test_stochastic_nose_cone_accepts_single_kind(calisto_nose_cone):
+    stochastic = StochasticNoseCone(calisto_nose_cone, kind=["vonkarman"])
+    assert stochastic.create_object().kind == "vonkarman"
 
 
 ## TRAPEZOIDAL FINS
