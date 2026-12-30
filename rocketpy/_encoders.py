@@ -11,6 +11,67 @@ from rocketpy.mathutils.function import Function
 from rocketpy.plots.flight_plots import _FlightPlots
 from rocketpy.prints.flight_prints import _FlightPrints
 
+# Classes that may be reconstructed from a JSON signature. Keeping this list
+# explicit prevents untrusted files from importing or instantiating arbitrary
+# classes.
+_ALLOWED_SIGNATURES = frozenset(
+    {
+        ("rocketpy.control.controller", "_Controller"),
+        ("rocketpy.environment.environment", "Environment"),
+        ("rocketpy.mathutils.function", "Function"),
+        ("rocketpy.mathutils.piecewise_function", "PiecewiseFunction"),
+        ("rocketpy.mathutils.vector_matrix", "Matrix"),
+        ("rocketpy.mathutils.vector_matrix", "Vector"),
+        ("rocketpy.motors.empty_motor", "EmptyMotor"),
+        ("rocketpy.motors.fluid", "Fluid"),
+        ("rocketpy.motors.hybrid_motor", "HybridMotor"),
+        ("rocketpy.motors.liquid_motor", "LiquidMotor"),
+        ("rocketpy.motors.motor", "GenericMotor"),
+        ("rocketpy.motors.motor", "Motor"),
+        ("rocketpy.motors.point_mass_motor", "PointMassMotor"),
+        ("rocketpy.motors.ring_cluster_motor", "RingClusterMotor"),
+        ("rocketpy.motors.solid_motor", "SolidMotor"),
+        ("rocketpy.motors.tank", "LevelBasedTank"),
+        ("rocketpy.motors.tank", "MassBasedTank"),
+        ("rocketpy.motors.tank", "MassFlowRateBasedTank"),
+        ("rocketpy.motors.tank", "Tank"),
+        ("rocketpy.motors.tank", "UllageBasedTank"),
+        ("rocketpy.motors.tank_geometry", "CylindricalTank"),
+        ("rocketpy.motors.tank_geometry", "SphericalTank"),
+        ("rocketpy.motors.tank_geometry", "TankGeometry"),
+        ("rocketpy.rocket.aero_surface.air_brakes", "AirBrakes"),
+        ("rocketpy.rocket.aero_surface.fins.elliptical_fin", "EllipticalFin"),
+        ("rocketpy.rocket.aero_surface.fins.elliptical_fins", "EllipticalFins"),
+        ("rocketpy.rocket.aero_surface.fins.fin", "Fin"),
+        ("rocketpy.rocket.aero_surface.fins.fins", "Fins"),
+        ("rocketpy.rocket.aero_surface.fins.free_form_fin", "FreeFormFin"),
+        ("rocketpy.rocket.aero_surface.fins.free_form_fins", "FreeFormFins"),
+        ("rocketpy.rocket.aero_surface.fins.trapezoidal_fin", "TrapezoidalFin"),
+        ("rocketpy.rocket.aero_surface.fins.trapezoidal_fins", "TrapezoidalFins"),
+        ("rocketpy.rocket.aero_surface.nose_cone", "NoseCone"),
+        ("rocketpy.rocket.aero_surface.rail_buttons", "RailButtons"),
+        ("rocketpy.rocket.aero_surface.tail", "Tail"),
+        ("rocketpy.rocket.aero_surface.tube_fins", "TubeFins"),
+        ("rocketpy.rocket.components", "Components"),
+        ("rocketpy.rocket.parachute", "Parachute"),
+        ("rocketpy.rocket.point_mass_rocket", "PointMassRocket"),
+        ("rocketpy.rocket.rocket", "Rocket"),
+        ("rocketpy.sensors.accelerometer", "Accelerometer"),
+        ("rocketpy.sensors.barometer", "Barometer"),
+        ("rocketpy.sensors.gnss_receiver", "GnssReceiver"),
+        ("rocketpy.sensors.gyroscope", "Gyroscope"),
+        ("rocketpy.sensors.sensor", "InertialSensor"),
+        ("rocketpy.sensors.sensor", "ScalarSensor"),
+        ("rocketpy.sensors.sensor", "Sensor"),
+        ("rocketpy.simulation.flight", "Flight"),
+        ("rocketpy.simulation.flight", "Flight.FlightPhases"),
+        ("rocketpy.simulation.flight", "Flight.FlightPhases.FlightPhase"),
+        ("rocketpy.simulation.flight", "Flight.TimeNodes"),
+        ("rocketpy.simulation.flight", "Flight.TimeNodes.TimeNode"),
+        ("numpy.random.bit_generator", "SeedSequence"),
+    }
+)
+
 
 class RocketPyEncoder(json.JSONEncoder):
     """Custom JSON encoder for RocketPy objects. It defines how to encode
@@ -290,11 +351,30 @@ def get_class_from_signature(signature):
     -------
     type
         Class defined by the signature.
+
+    Raises
+    ------
+    ValueError
+        If the signature is malformed or names a class outside the allowlist.
     """
-    module = import_module(signature["module"])
+    if not isinstance(signature, dict):
+        raise ValueError(f"Invalid class signature: {signature!r}")
+
+    module_name = signature.get("module")
+    class_name = signature.get("name")
+    if not isinstance(module_name, str) or not isinstance(class_name, str):
+        raise ValueError(f"Invalid class signature: {signature!r}")
+
+    if (module_name, class_name) not in _ALLOWED_SIGNATURES:
+        raise ValueError(
+            f"Class {module_name}.{class_name} is not in the allowed RocketPy "
+            "class list."
+        )
+
+    module = import_module(module_name)
     inner_class = None
 
-    for class_ in signature["name"].split("."):
+    for class_ in class_name.split("."):
         inner_class = getattr(module, class_)
 
     return inner_class
